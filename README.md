@@ -234,3 +234,9 @@ guide, an index) can be injected this way, and multiple hook entries can run at 
 - **Do not put your own memory folder in git.** It accumulates credentials, personal details and
   private context; see the warning in `#backup`. This repo is a hand-curated, sanitized subset,
   not a backup.
+
+---
+
+## License
+
+[MIT](LICENSE) — copy these files, adapt them, no attribution required.
