@@ -70,7 +70,7 @@ predefined behavior:
 | --- | --- |
 | `#disable memory` / `#enable memory` | temporarily ignore all memory (e.g. when asking on behalf of someone else), then restore it |
 | `#report` | print a token-cost report of every memory file |
-| `#backup` | snapshot the whole memory folder via a backup script |
+| `#backup` | snapshot the whole memory folder via a backup script, into a cloud-synced directory |
 | `#share <format> [with/without N]` | export the current conversation to a self-contained HTML/PDF |
 
 Most of these "commands" are **not code** — they are just natural-language instructions that Claude

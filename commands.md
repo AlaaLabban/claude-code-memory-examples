@@ -184,10 +184,23 @@ if __name__ == "__main__":
 ### #backup
 Snapshot the whole memory folder. Run the backup script:
 `/Users/[name]/.claude/projects/-Users-[name]/memory-backups/backup.sh`
-It copies `memory/` into a new timestamped folder under `memory-backups/`
-(sibling of `memory/`, kept out of the recall scan path), keeps the newest 30
-snapshots and auto-prunes older ones. Report back the snapshot path + file count.
-Restore instructions live in `memory-backups/README.md`. _(added 2026-07-03)_
+(the script stays in `.claude/`, next to the `memory/` folder it copies).
+It keeps the newest 30 snapshots and auto-prunes older ones. Report back the
+snapshot path + file count.
+
+**☁️ Snapshots land in `~/Documents/Claude-Memory-Backups/` — a cloud-synced folder, so every
+backup is automatically off the machine _(moved there 2026-08-06)_.** They used to sit next to
+`memory/` under `.claude/`, which is **not** synced anywhere; `~/Documents` was already covered
+by iCloud Drive's *Desktop & Documents Folders* option, so cloud backup needed no new account
+or tool. Restore instructions live in `~/Documents/Claude-Memory-Backups/README.md`.
+⚠️ **The cloud choice was deliberate — do NOT suggest GitHub for this folder.** A memory folder
+accumulates exactly the things that must not be pushed: live API keys and tokens, health
+details, home-network layout, and personal context that would sit on the same account other
+people browse. Git's versioning is also redundant here — the snapshots already *are* versions.
+If a git route is ever wanted, encrypt the archive first.
+⚠️ For iCloud specifically, Advanced Data Protection must be ON for these to be
+end-to-end encrypted.
+_(added 2026-07-03, cloud move added 2026-08-06)_
 
 ### #report
 Produce a full memory report:
@@ -199,4 +212,20 @@ Produce a full memory report:
 - **Trim candidates:** largest files flagged for review.
 - Token counts are estimates (~chars ÷ 4, roughly ±15%), not an exact tokenizer count.
 
-Related: [[working-preferences]].
+**⚠️ Rank trim candidates by size × how often the file is read, not size alone _(added 2026-08-06)_.**
+Because memory is loaded selectively, splitting a file only pays off when it is *frequently*
+opened for questions that don't need all of it. A large file that is read constantly, where
+whole sections are dead weight on most questions, is worth splitting. A comparably large file
+about a **finished** project is not — it is rarely consulted, so the size never actually costs
+anything. Present the read-frequency argument alongside the token count, and don't re-propose
+a split that has already been declined.
+
+**Splitting rules, as applied 2026-08-06 (reuse these):** run `#backup` first · move text
+**VERBATIM**, never compress — the full log stays intact for debugging, and a compressed
+everyday copy can always be kept alongside the full one · leave a pointer block where the
+section was, carrying the current-state facts so a passing mention doesn't force opening the
+child file · shorten that file's `MEMORY.md` index line (it's paid every turn) and give each
+new file its own line · wire reciprocal `[[links]]` · **verify line-by-line against the backup
+that nothing was lost** and report the diff.
+
+Related: [[working-preferences]], [[coding-standard]].
