@@ -121,6 +121,72 @@ flowchart LR
 
 ---
 
+## Auto-loading one memory file on every turn
+
+Memory files are normally read **on demand** — Claude opens one when it looks relevant. That is the
+right default for topic files, but it is the wrong default for response-style rules: by the time
+Claude decides the rules are relevant, it has usually already written a reply that ignores them.
+
+The fix is a **hook**. Claude Code can run a shell command at defined lifecycle events, and the
+`UserPromptSubmit` event fires *before* Claude sees the prompt. Anything the command prints as
+`additionalContext` is prepended to that turn's context. Pointing it at `working-preferences.md`
+makes the rules unconditional: they arrive with every single prompt, before a reply exists.
+
+This lives in `~/.claude/settings.json`:
+
+```json
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -Rs '{hookSpecificOutput:{hookEventName:\"UserPromptSubmit\",additionalContext:(\"# Working preferences (auto-loaded each turn)\\n\\n\"+.)}}' \"/Users/[name]/.claude/projects/-Users-[name]/memory/working-preferences.md\" 2>/dev/null || true",
+            "statusMessage": "Loading working preferences"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+Reading it left to right:
+
+- **`jq -Rs`** reads the file as one raw string (`-R` raw input, `-s` slurp the whole thing) instead
+  of trying to parse it as JSON. Markdown is not JSON, so this matters.
+- The filter wraps that string in the `hookSpecificOutput` / `additionalContext` shape Claude Code
+  expects, prefixing a heading so the injected block is clearly labelled in context.
+- **`2>/dev/null || true`** is the safety valve, and it matters because this command runs on
+  *every* prompt: if `jq` is missing or the filter errors, the hook stays silent and the turn
+  proceeds normally instead of every prompt surfacing an error. (Worth knowing: with jq 1.7 a
+  *missing file* isn't an error at all — it still emits valid JSON whose `additionalContext` is
+  just the heading with nothing after it. So a wrong path fails quietly in both senses: no error,
+  and no rules. If your preferences suddenly stop being followed, check this path first.)
+- **`statusMessage`** is what the UI shows while the hook runs.
+
+Requirements and caveats:
+
+- **`jq` must be installed** and on the PATH (`brew install jq`, or your package manager). Nothing
+  else is needed — no plugin, no extension.
+- **Use an absolute path.** Hooks do not run in a predictable working directory.
+- **You pay for this file on every turn.** That is the whole trade: unconditional rules in exchange
+  for a fixed per-turn token cost. Keep the auto-loaded file *short*, and push anything
+  situational into an on-demand file — this is exactly why `coding-standard.md` was split out.
+- **It loads the file, it doesn't force obedience.** The content still has to be written as clear
+  instructions.
+- **It cannot be turned off mid-turn.** A `#disable memory` style command can stop Claude *using*
+  the rules, but the hook has already injected them before the prompt was seen. Genuine
+  token-level opt-out would mean making the hook conditional.
+- **`settings.json` may hold secrets.** Real files often contain MCP server API keys — publish or
+  share only the `hooks` block, never the whole file.
+
+The same pattern generalizes: any file you want unconditionally present (a profile, a house style
+guide, an index) can be injected this way, and multiple hook entries can run at the same event.
+
+---
+
 ## How to use these files yourself
 
 1. **Find your memory folder** — typically `~/.claude/projects/<project-slug>/memory/`. If you do
@@ -132,8 +198,10 @@ flowchart LR
    ```
    - [Commands](commands.md) — hashtag commands you can type in a prompt
    ```
-5. **Decide how `working-preferences.md` loads.** In the original setup it loads every turn; at
-   minimum, listing it in `MEMORY.md` makes Claude aware of it and read it early in a session.
+5. **Decide how `working-preferences.md` loads.** Either add the
+   [`UserPromptSubmit` hook](#auto-loading-one-memory-file-on-every-turn) so it is injected every
+   turn, or, more cheaply, just list it in `MEMORY.md` so Claude is aware of it and reads it early
+   in a session.
 6. **Start a fresh session and test** — e.g. type `#report`, or check that your response-style rules
    are being applied.
 
@@ -144,6 +212,10 @@ flowchart LR
 - These are one person's customizations. Treat them as a **starting point**, not a spec — adapt the
   rules and commands to your own workflow.
 - Some behaviors depend on the harness/version — for example the `#disable memory` note about the
-  index being pre-loaded before a turn, and the auto-loading of `working-preferences.md`. Your setup
-  may differ.
-- Everything here is sanitized: no real names, emails, or private paths.
+  index being pre-loaded before a turn, and the exact hook output schema. Your setup may differ;
+  check the current hooks documentation if the injection does not appear.
+- Everything here is sanitized: no real names, emails, keys, or private paths. `[name]` is a
+  placeholder — replace it with your own.
+- **Do not put your own memory folder in git.** It accumulates credentials, personal details and
+  private context; see the warning in `#backup`. This repo is a hand-curated, sanitized subset,
+  not a backup.
