@@ -1,8 +1,9 @@
 # Claude Code — memory file examples
 
-Two real (sanitized) examples of the **file-based memory** that
-[Claude Code](https://claude.com/claude-code) can keep per user — plus an explanation of how the
-memory system works and how to adapt these files for yourself.
+Three real (sanitized) examples of the **file-based memory** that
+[Claude Code](https://claude.com/claude-code) can keep per user — plus the hook that auto-loads one
+of them on every turn, an explanation of how the memory system works, and how to adapt it all for
+yourself.
 
 Personal details have been replaced with placeholders, mainly `[name]` and generic paths.
 
@@ -52,14 +53,28 @@ The `type` field roughly means:
 
 ---
 
-## The two files
+## The three files
 
 ### `working-preferences.md` · type `feedback`
 
 Response-style rules: language, tone, answer depth, formatting, and meta-rules about how Claude
 manages memory itself (e.g. "announce when you edit a memory file", "don't create duplicate
-files"). This one is meant to be **always on** — in the original setup it is injected into context
-every turn, so every reply follows it without the file having to be re-read.
+files"). This one is **always on** — a hook injects it into context every turn, so every reply
+follows it without the file having to be re-read. See
+[the hook section](#auto-loading-one-memory-file-on-every-turn) for the exact config.
+
+### `coding-standard.md` · type `feedback`
+
+Git workflow and commit-message conventions: real clones over the web uploader, one logical change
+per commit, verify-then-cite-the-evidence, signed commits, and a "write every commit like it
+matters" register rule with worked examples.
+
+It exists as a **separate file for a token-cost reason**, and that is the interesting part. These
+rules originally lived inside `working-preferences.md` — which, because of the hook above, is paid
+on *every* turn. That meant ~700 tokens of git conventions were being loaded into conversations
+about football fixtures. Splitting them out means the coding standard costs one small file read at
+the start of a coding session, and nothing at all otherwise. The file is written to be **entirely
+self-contained** so that one read is genuinely all it takes.
 
 ### `commands.md` · type `reference`
 
