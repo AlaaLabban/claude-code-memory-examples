@@ -1,6 +1,6 @@
 # Claude Code — memory file examples
 
-Three real (sanitized) examples of the **file-based memory** that
+Four real (sanitized) examples of the **file-based memory** that
 [Claude Code](https://claude.com/claude-code) can keep per user — plus the hook that auto-loads one
 of them on every turn, an explanation of how the memory system works, and how to adapt it all for
 yourself.
@@ -53,14 +53,14 @@ The `type` field roughly means:
 
 ---
 
-## The three files
+## The four files
 
 ### `working-preferences.md` · type `feedback`
 
-Response-style rules: language, tone, answer depth, formatting, and meta-rules about how Claude
-manages memory itself (e.g. "announce when you edit a memory file", "don't create duplicate
-files"). This one is **always on** — a hook injects it into context every turn, so every reply
-follows it without the file having to be re-read. See
+Response-style rules: language, tone, answer depth, formatting, and honesty rules such as "never
+claim an action you did not perform" and "look it up, don't guess". Most carry the date and the
+mistake that produced them. This one is **always on** — a hook injects it into context every turn, so
+every reply follows it without the file having to be re-read. See
 [the hook section](#auto-loading-one-memory-file-on-every-turn) for the exact config.
 
 ### `coding-standard.md` · type `feedback`
@@ -76,6 +76,16 @@ about football fixtures. Splitting them out means the coding standard costs one 
 the start of a coding session, and nothing at all otherwise. The file is written to be **entirely
 self-contained** so that one read is genuinely all it takes.
 
+### `memory-standard.md` · type `feedback`
+
+How the memory itself is maintained: what deserves to be written down, one home per fact, when a
+topic earns its own file, how to archive, and how long an index line may be.
+
+It was split out of `working-preferences.md` for the same token-cost reason, after a failure worth
+knowing about: the auto-loaded file had grown until the hook's output passed a **size cap**, and
+Claude Code replaced it with a 2 KB preview. Roughly 10 KB of rules stopped reaching the model, with
+no error. See the caveats in [the hook section](#auto-loading-one-memory-file-on-every-turn).
+
 ### `commands.md` · type `reference`
 
 Defines custom **hashtag commands** — short tokens you can type inside any prompt to trigger a
@@ -87,16 +97,20 @@ predefined behavior:
 | `#report` | print a token-cost report of every memory file |
 | `#backup` | snapshot the whole memory folder via a backup script, into a cloud-synced directory |
 | `#share <format> [with/without N]` | export the current conversation to a self-contained HTML/PDF |
+| `#cost [last N]` | show what each prompt in this session cost in tokens, read from the transcript |
+| `#sync [dry-run]` | update a sanitized copy of the memory for another AI tool, with a leak check |
+| `#speak on / full / off / last` | read replies aloud with a local voice (done by hooks, so it costs no tokens) |
 
 Most of these "commands" are **not code** — they are just natural-language instructions that Claude
 recognizes and follows. No plugin, no config change: Claude reads the memory file and acts on it.
-`#share` is the exception (see below).
+`#share` and `#cost` are the exceptions: each embeds a script (see below). `#speak` is described only;
+its hook scripts are not in this repo.
 
 ---
 
 ## Why is there a whole script inside `#share`?
 
-`#share` is the one command that runs **actual code** — it renders the conversation to HTML and
+`#share` runs **actual code** — it renders the conversation to HTML and
 drives headless Chrome to produce a PDF. The full Python engine is embedded, verbatim, inside the
 memory file. That looks strange for a "memory note", so here is the reasoning:
 
@@ -121,6 +135,9 @@ memory file. That looks strange for a "memory note", so here is the reasoning:
    turn-include/exclude logic. Re-deriving all of that from a prose description on every run would
    drift and break. Storing the exact code makes the memory file the **single source of truth**, so
    every export comes out consistent.
+
+`#cost` embeds its script for the same reasons. It only reads the session transcript that Claude Code
+already keeps on your disk, and it needs nothing beyond the Python standard library.
 
 In short, it is a **"memory-as-template" pattern**: the prose explains *when and how* to run it; the
 embedded code guarantees *exactly what* runs.
@@ -188,7 +205,11 @@ Requirements and caveats:
 - **Use an absolute path.** Hooks do not run in a predictable working directory.
 - **You pay for this file on every turn.** That is the whole trade: unconditional rules in exchange
   for a fixed per-turn token cost. Keep the auto-loaded file *short*, and push anything
-  situational into an on-demand file — this is exactly why `coding-standard.md` was split out.
+  situational into an on-demand file — this is exactly why `coding-standard.md` and
+  `memory-standard.md` were split out.
+- **There is a size cap, and passing it is silent.** When this file grew too large, the hook output
+  was swapped for a 2 KB preview and most of the rules never arrived. If Claude starts ignoring
+  rules near the end of the file, check its size.
 - **It loads the file, it doesn't force obedience.** The content still has to be written as clear
   instructions.
 - **It cannot be turned off mid-turn.** A `#disable memory` style command can stop Claude *using*
@@ -208,7 +229,8 @@ guide, an index) can be injected this way, and multiple hook entries can run at 
    not have one yet, create the folder and an empty `MEMORY.md`.
 2. **Copy in the file(s)** you want.
 3. **Replace the placeholders** — swap every `[name]` for your own, and fix the machine-specific
-   paths in `commands.md` (the `#backup` script path and the scratchpad path) to match your system.
+   paths in `commands.md` (the `#backup` script path, the scratchpad path and `PROJ` in the `#cost`
+   script) to match your system.
 4. **Register each file in `MEMORY.md`** with a one-line pointer, for example:
    ```
    - [Commands](commands.md) — hashtag commands you can type in a prompt

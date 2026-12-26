@@ -52,4 +52,4 @@ Real examples of the above, in the author's own repo — open them in a browser 
 
 ---
 
-Related: [[working-preferences]], [[commands]].
+Related: [[working-preferences]], [[memory-standard]], [[commands]].
