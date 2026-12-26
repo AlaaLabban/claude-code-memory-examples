@@ -46,9 +46,9 @@ A one-line CSS `padding` change still earns a full message. The exemplar is a co
 
 Real examples of the above, in the author's own repo — open them in a browser if you want the full text; no memory file needed.
 
-- [`cc654b7`](https://github.com/AlaaLabban/wordle_solver/commit/cc654b7) — bug, evidence, root cause. Explains that a container reported *healthy* while serving an empty app, why gunicorn never ran the `__main__` block, and how the fix was confirmed by re-testing the broken build against the new health check.
-- [`f11d130`](https://github.com/AlaaLabban/wordle_solver/commit/f11d130) — a rename with an explicit scope boundary ("user-visible strings only — every internal field name is unchanged"), which tells a reviewer what *isn't* at risk.
-- [`de5235b`](https://github.com/AlaaLabban/wordle_solver/commit/de5235b) — the small-change exemplar described above.
+- [`ec65e45`](https://github.com/AlaaLabban/alwird-arabic-wordle-solver/commit/ec65e45) — bug, evidence, root cause. Explains that a container reported *healthy* while serving an empty app, why gunicorn never ran the `__main__` block, and how the fix was confirmed by re-testing the broken build against the new health check.
+- [`919a40c`](https://github.com/AlaaLabban/alwird-arabic-wordle-solver/commit/919a40c) — a rename with an explicit scope boundary ("user-visible strings only — every internal field name is unchanged"), which tells a reviewer what *isn't* at risk.
+- [`69943b9`](https://github.com/AlaaLabban/alwird-arabic-wordle-solver/commit/69943b9) — the small-change exemplar described above.
 
 ---
 
